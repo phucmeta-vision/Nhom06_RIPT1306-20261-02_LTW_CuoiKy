@@ -1,5 +1,15 @@
 const Question = require("../models/Question");
 
+const mongoose = require("mongoose");
+// Xử lý ký tự đặc biệt trong từ khóa tìm kiếm
+const escapeRegex = (text) => {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+};
+// Kiểm tra ID MongoDB hợp lệ
+const isValidId = (id) => {
+  return mongoose.Types.ObjectId.isValid(id);
+};
+
 // Lấy danh sách câu hỏi
 const getQuestions = async (req, res) => {
   try {
@@ -42,6 +52,12 @@ const createQuestion = async (req, res) => {
 // Cập nhật câu hỏi
 const updateQuestion = async (req, res) => {
   try {
+    if (!isValidId(req.params.id)) {
+  return res.status(400).json({
+    success: false,
+    message: "ID câu hỏi không hợp lệ",
+  });
+}
     const updatedQuestion = await Question.findByIdAndUpdate(
       req.params.id,
       req.body,
@@ -74,6 +90,13 @@ const updateQuestion = async (req, res) => {
 // Xóa câu hỏi
 const deleteQuestion = async (req, res) => {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "ID câu hỏi không hợp lệ",
+      });
+    }
+
     const deletedQuestion = await Question.findByIdAndDelete(
       req.params.id
     );
@@ -102,13 +125,15 @@ const deleteQuestion = async (req, res) => {
 const searchQuestions = async (req, res) => {
   try {
     const { keyword } = req.query;
+    const safeKeyword = escapeRegex(keyword || "");
 
     const questions = await Question.find({
       content: {
-        $regex: keyword || "",
+        $regex: safeKeyword,
         $options: "i",
       },
     }).sort({ createdAt: -1 });
+    
 
     res.status(200).json({
       success: true,
@@ -127,6 +152,12 @@ const searchQuestions = async (req, res) => {
 const filterBySubject = async (req, res) => {
   try {
     const { subjectId } = req.query;
+    if (!isValidId(req.query.subjectId)) {
+      return res.status(400).json({
+        success: false,
+        message: "ID môn học không hợp lệ",
+      });
+    }
 
     const questions = await Question.find({
       subjectId: subjectId,
@@ -149,6 +180,12 @@ const filterBySubject = async (req, res) => {
 const filterByDifficulty = async (req, res) => {
   try {
     const { difficulty } = req.query;
+    if (!["easy", "medium", "hard"].includes(difficulty)) {
+      return res.status(400).json({
+        success: false,
+        message: "Độ khó không hợp lệ",
+      });
+    }
 
     const questions = await Question.find({
       difficulty: difficulty,
@@ -171,6 +208,13 @@ const filterByDifficulty = async (req, res) => {
 const filterByType = async (req, res) => {
   try {
     const { type } = req.query;
+
+    if (!["single", "multiple"].includes(type)) {
+      return res.status(400).json({
+        success: false,
+        message: "Loại câu hỏi không hợp lệ",
+      });
+    }
 
     const questions = await Question.find({
       type: type,
@@ -195,7 +239,22 @@ const paginateQuestions = async (req, res) => {
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;
 
+    if (!Number.isInteger(page) || page < 1) {
+      return res.status(400).json({
+        success: false,
+        message: "Số trang không hợp lệ",
+      });
+    }
+
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Số lượng câu hỏi mỗi trang phải từ 1 đến 100",
+      });
+    }
+
     const skip = (page - 1) * limit;
+    
 
     const questions = await Question.find()
       .sort({ createdAt: -1 })
