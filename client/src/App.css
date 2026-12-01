@@ -1,38 +1,124 @@
-.App {
-  text-align: center;
-}
-
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
-}
-
-.App-header {
-  background-color: #282c34;
+/* Tổng thể trang */
+.question-bank {
+  padding: 30px;
+  background-color: #f5f7fb;
   min-height: 100vh;
+  font-family: Arial, sans-serif;
+  color: #263445;
+}
+
+/* Tiêu đề */
+.page-header {
+  margin-bottom: 25px;
+}
+
+.page-header h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  color: #173b70;
+}
+
+.page-header p {
+  margin: 0;
+  color: #718096;
+}
+
+/* Khu vực nút thêm */
+.question-actions {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(10px + 2vmin);
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}
+
+.btn-add {
+  background-color: #2563eb;
   color: white;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
 }
 
-.App-link {
-  color: #61dafb;
+.btn-add:hover {
+  background-color: #1d4ed8;
 }
 
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+/* Thanh tìm kiếm và bộ lọc */
+.question-filter {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.search-input,
+.filter-select {
+  padding: 11px 12px;
+  border: 1px solid #d5dce5;
+  border-radius: 6px;
+  background-color: white;
+  font-size: 14px;
+}
+
+.search-input {
+  flex: 2;
+  min-width: 220px;
+}
+
+.filter-select {
+  flex: 1;
+  min-width: 150px;
+}
+
+/* Bảng câu hỏi */
+.question-list {
+  background-color: white;
+  border-radius: 8px;
+  overflow-x: auto;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.question-list table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 750px;
+}
+
+.question-list th,
+.question-list td {
+  padding: 15px;
+  text-align: left;
+  border-bottom: 1px solid #edf0f5;
+  font-size: 14px;
+}
+
+.question-list th {
+  background-color: #eaf1fc;
+  color: #173b70;
+  font-weight: 600;
+}
+
+.question-list tbody tr:hover {
+  background-color: #f8faff;
+}
+
+/* Nút sửa và xóa */
+.btn-edit,
+.btn-delete {
+  padding: 7px 12px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-right: 6px;
+}
+
+.btn-edit {
+  background-color: #e0edff;
+  color: #2563eb;
+}
+
+.btn-delete {
+  background-color: #fee2e2;
+  color: #dc2626;
 }
