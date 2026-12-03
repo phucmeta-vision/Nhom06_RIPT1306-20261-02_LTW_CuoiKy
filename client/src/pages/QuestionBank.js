@@ -1,8 +1,16 @@
-import React from "react";
+import React, { useState } from "react";
 import QuestionList from "../components/QuestionList";
 import QuestionFilter from "../components/QuestionFilter";
+import QuestionForm from "../components/QuestionForm";
 
 function QuestionBank() {
+  const [keyword, setKeyword] = useState("");
+  const [difficulty, setDifficulty] = useState("");
+  const [type, setType] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [editingQuestion, setEditingQuestion] = useState(null);
+  const [listVersion, setListVersion] = useState(0);
+
   return (
     <div className="question-bank">
       <div className="page-header">
@@ -11,14 +19,50 @@ function QuestionBank() {
       </div>
 
       <div className="question-actions">
-        <button className="btn-add">
+        <button
+          className="btn-add"
+          onClick={() => {
+            setEditingQuestion(null);
+            setShowForm(true);
+          }}
+        >
           + Thêm câu hỏi
         </button>
       </div>
 
-      <QuestionFilter />
+      {showForm && (
+        <QuestionForm
+          initialData={editingQuestion}
+          onSuccess={() => {
+            setShowForm(false);
+            setEditingQuestion(null);
+            setListVersion((version) => version + 1);
+          }}
+        />
+      )}
 
-      <QuestionList />
+      <QuestionFilter
+        keyword={keyword}
+        setKeyword={setKeyword}
+        difficulty={difficulty}
+        setDifficulty={setDifficulty}
+        type={type}
+        setType={setType}
+      />
+
+      <QuestionList
+        refreshToken={listVersion}
+        keyword={keyword}
+        difficulty={difficulty}
+        type={type}
+        onEdit={(question) => {
+          setEditingQuestion(question);
+          setShowForm(true);
+        }}
+        onDeleteSuccess={() => {
+          setListVersion((version) => version + 1);
+        }}
+      />
     </div>
   );
 }

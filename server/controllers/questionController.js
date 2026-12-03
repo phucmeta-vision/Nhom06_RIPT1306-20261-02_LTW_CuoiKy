@@ -1,4 +1,6 @@
 const Question = require("../models/Question");
+const Subject = require("../models/Subject");
+const User = require("../models/User");
 
 const mongoose = require("mongoose");
 // Xử lý ký tự đặc biệt trong từ khóa tìm kiếm
@@ -13,9 +15,9 @@ const isValidId = (id) => {
 // Lấy danh sách câu hỏi
 const getQuestions = async (req, res) => {
   try {
-    const questions = await Question.find().sort({
-      createdAt: -1,
-    });
+    const questions = await Question.find()
+      .populate("subjectId", "name code")
+      .sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,
@@ -34,6 +36,53 @@ const getQuestions = async (req, res) => {
 // Thêm câu hỏi mới
 const createQuestion = async (req, res) => {
   try {
+    const { subjectId, createdBy } = req.body;
+
+    // Kiểm tra ID môn học
+    if (!isValidId(subjectId)) {
+      return res.status(400).json({
+        success: false,
+        message: "ID môn học không hợp lệ",
+      });
+    }
+
+    // Kiểm tra ID người tạo
+    if (!isValidId(createdBy)) {
+      return res.status(400).json({
+        success: false,
+        message: "ID người tạo không hợp lệ",
+      });
+    }
+
+    // Kiểm tra môn học tồn tại
+    const subject = await Subject.findById(subjectId);
+
+    if (!subject) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy môn học",
+      });
+    }
+
+    // Kiểm tra trạng thái môn học
+    if (subject.status !== "active") {
+      return res.status(400).json({
+        success: false,
+        message: "Không thể thêm câu hỏi vào môn học không hoạt động",
+      });
+    }
+
+    // Kiểm tra người tạo tồn tại
+    const user = await User.findById(createdBy);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy người tạo câu hỏi",
+      });
+    }
+
+    // Tạo câu hỏi
     const newQuestion = await Question.create(req.body);
 
     res.status(201).json({
@@ -49,30 +98,29 @@ const createQuestion = async (req, res) => {
     });
   }
 };
+
 // Cập nhật câu hỏi
 const updateQuestion = async (req, res) => {
   try {
     if (!isValidId(req.params.id)) {
-  return res.status(400).json({
-    success: false,
-    message: "ID câu hỏi không hợp lệ",
-  });
-}
-    const updatedQuestion = await Question.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
+      return res.status(400).json({
+        success: false,
+        message: "ID câu hỏi không hợp lệ",
+      });
+    }
 
-    if (!updatedQuestion) {
+    const question = await Question.findById(req.params.id);
+
+    if (!question) {
       return res.status(404).json({
         success: false,
         message: "Không tìm thấy câu hỏi",
       });
     }
+
+    Object.assign(question, req.body);
+
+    const updatedQuestion = await question.save();
 
     res.status(200).json({
       success: true,
@@ -82,8 +130,7 @@ const updateQuestion = async (req, res) => {
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: "Không thể cập nhật câu hỏi",
-      error: error.message,
+      message: error.message || "Không thể cập nhật câu hỏi",
     });
   }
 };
@@ -238,6 +285,7 @@ const paginateQuestions = async (req, res) => {
   try {
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 10;
+    const { keyword = "", difficulty = "", type = "" } = req.query;
 
     if (!Number.isInteger(page) || page < 1) {
       return res.status(400).json({
@@ -253,15 +301,44 @@ const paginateQuestions = async (req, res) => {
       });
     }
 
+    if (difficulty && !["easy", "medium", "hard"].includes(difficulty)) {
+      return res.status(400).json({
+        success: false,
+        message: "Độ khó không hợp lệ",
+      });
+    }
+
+    if (type && !["single", "multiple"].includes(type)) {
+      return res.status(400).json({
+        success: false,
+        message: "Loại câu hỏi không hợp lệ",
+      });
+    }
+
+    const filter = {};
+
+    if (keyword.trim()) {
+      filter.content = new RegExp(escapeRegex(keyword.trim()), "i");
+    }
+
+    if (difficulty) {
+      filter.difficulty = difficulty;
+    }
+
+    if (type) {
+      filter.type = type;
+    }
+
     const skip = (page - 1) * limit;
-    
 
-    const questions = await Question.find()
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    const totalQuestions = await Question.countDocuments();
+    const [questions, totalQuestions] = await Promise.all([
+      Question.find(filter)
+        .populate("subjectId", "name code")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      Question.countDocuments(filter),
+    ]);
 
     res.status(200).json({
       success: true,

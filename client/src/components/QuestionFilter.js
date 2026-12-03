@@ -1,6 +1,13 @@
 import React from "react";
 
-function QuestionFilter() {
+function QuestionFilter({
+  keyword,
+  setKeyword,
+  difficulty,
+  setDifficulty,
+  type,
+  setType,
+}) {
   return (
     <div className="question-filter">
       {/* Tìm kiếm */}
@@ -8,18 +15,16 @@ function QuestionFilter() {
         type="text"
         placeholder="Nhập nội dung câu hỏi cần tìm..."
         className="search-input"
+        value={keyword}
+        onChange={(e) => setKeyword(e.target.value)}
       />
 
-      {/* Lọc môn học */}
-      <select className="filter-select">
-        <option value="">Tất cả môn học</option>
-        <option value="web">Lập trình Web</option>
-        <option value="java">Lập trình Java</option>
-        <option value="database">Cơ sở dữ liệu</option>
-      </select>
-
       {/* Lọc độ khó */}
-      <select className="filter-select">
+      <select
+        className="filter-select"
+        value={difficulty}
+        onChange={(e) => setDifficulty(e.target.value)}
+      >
         <option value="">Tất cả độ khó</option>
         <option value="easy">Dễ</option>
         <option value="medium">Trung bình</option>
@@ -27,7 +32,11 @@ function QuestionFilter() {
       </select>
 
       {/* Lọc loại câu hỏi */}
-      <select className="filter-select">
+      <select
+        className="filter-select"
+        value={type}
+        onChange={(e) => setType(e.target.value)}
+      >
         <option value="">Tất cả loại câu hỏi</option>
         <option value="single">Một đáp án</option>
         <option value="multiple">Nhiều đáp án</option>

@@ -14,24 +14,57 @@ const questionSchema = new mongoose.Schema(
       trim: true,
     },
 
-    options: [
-      {
-        id: {
-          type: String,
-          required: true,
+        options: {
+          type: [
+            {
+              id: {
+                type: String,
+                required: true,
+              },
+              content: {
+                type: String,
+                required: true,
+                trim: true,
+              },
+            },
+          ],
+          validate: {
+            validator: function (options) {
+              return options.length >= 2;
+            },
+            message: "Câu hỏi phải có ít nhất 2 lựa chọn.",
+          },
         },
-        content: {
-          type: String,
-          required: true,
-          trim: true,
-        },
-      },
-    ],
 
-    correctAnswers: {
-      type: [String],
-      required: true,
-    },
+        correctAnswers: {
+          type: [String],
+          required: true,
+          validate: [
+            {
+              validator: function (answers) {
+                return answers.length >= 1;
+              },
+              message: "Vui lòng chọn ít nhất một đáp án đúng.",
+            },
+            {
+              validator: function (answers) {
+                if (this.type === "single") {
+                  return answers.length === 1;
+                }
+
+                return true;
+              },
+              message: "Câu hỏi một đáp án chỉ được có đúng một đáp án đúng.",
+            },
+            {
+              validator: function (answers) {
+                const optionIds = this.options.map((option) => option.id);
+                return answers.every((answer) => optionIds.includes(answer));
+              },
+              message: "Đáp án đúng phải thuộc danh sách lựa chọn.",
+            },
+          ],
+        },
 
     type: {
       type: String,
