@@ -1,11 +1,12 @@
 // D13 – trang kết quả (đáp án chỉ lấy sau khi nộp)
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { attemptApi } from '../../services/attemptApi';
 import './StudentExam.css';
 
 export default function ResultPage() {
   const { attemptId } = useParams();
+  const notice = useLocation().state?.notice;
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
@@ -21,6 +22,7 @@ export default function ResultPage() {
 
   return (
     <section className="page">
+      {notice && <p className="alert" role="status" style={{ background: '#fef3c7', color: '#92400e' }}>{notice}</p>}
       <div className="card result-head">
         <h1>{examTitle || 'Kết quả bài thi'}</h1>
         <p className="result-score">{attempt.score}<small>/10</small></p>

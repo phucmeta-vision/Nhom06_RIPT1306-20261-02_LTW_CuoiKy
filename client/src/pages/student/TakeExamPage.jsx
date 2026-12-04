@@ -1,10 +1,11 @@
 // D6 phòng thi · D11 khôi phục sau reload · D13 tự nộp khi hết giờ
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { attemptApi } from '../../services/attemptApi';
 import { attemptReducer, initialAttemptState } from '../../state/attemptReducer';
 import useAttemptDraft from '../../hooks/useAttemptDraft';
 import useServerCountdown from '../../hooks/useServerCountdown';
+import useAttemptRestore from '../../hooks/useAttemptRestore';
 import QuestionNavigator from '../../components/QuestionNavigator';
 import './StudentExam.css';
 
@@ -14,9 +15,6 @@ export default function TakeExamPage() {
   const { attemptId } = useParams();
   const navigate = useNavigate();
   const [state, dispatch] = useReducer(attemptReducer, initialAttemptState);
-  const [meta, setMeta] = useState(null);       // { exam, expiresAt, serverNow }
-  const [questions, setQuestions] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [saveText, setSaveText] = useState('');
@@ -28,37 +26,15 @@ export default function TakeExamPage() {
 
   const { load: loadDraft, clear: clearDraft } = useAttemptDraft(attemptId, state, state.ready);
 
-  // ----- D11: tải attempt, ưu tiên bản mới hơn giữa localStorage và server -----
+  // ----- D11: Attempt restore flow (hooks/useAttemptRestore.js) -----
+  const { phase, restored, error: restoreError } = useAttemptRestore({ attemptId, loadDraft, clearDraft });
+  const meta = restored?.meta || null;
+  const questions = restored?.questions || [];
+
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const a = await attemptApi.getAttempt(attemptId);
-        if (a.status !== 'in-progress') { clearDraft(); navigate(resultPath, { replace: true }); return; }
-        const { questions: qs } = await attemptApi.getQuestions(attemptId);
-        if (!alive) return;
-
-        const draft = loadDraft();
-        const serverTs = a.progressUpdatedAt ? new Date(a.progressUpdatedAt).getTime() : 0;
-        const src = draft && draft.savedAt > serverTs
-          ? draft
-          : { answers: a.answers, markedQuestions: a.markedQuestions, currentIndex: draft?.currentIndex || 0 };
-
-        const valid = new Set(qs.map((q) => q._id));
-        const answers = Object.fromEntries(Object.entries(src.answers || {}).filter(([k]) => valid.has(k)));
-        dispatch({
-          type: 'INIT', total: qs.length, answers,
-          markedQuestions: (src.markedQuestions || []).filter((x) => valid.has(x)),
-          currentIndex: src.currentIndex,
-        });
-        setQuestions(qs);
-        setMeta({ exam: a.exam, expiresAt: a.expiresAt, serverNow: a.serverNow });
-      } catch (e) { if (alive) setError(e.message); }
-      finally { if (alive) setLoading(false); }
-    })();
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attemptId]);
+    if (!restored) return;
+    dispatch({ type: 'INIT', ...restored.init }); // answers, markedQuestions, currentIndex, total
+  }, [restored]);
 
   // ----- autosave lên server (debounce 2s) -----
   useEffect(() => {
@@ -66,12 +42,14 @@ export default function TakeExamPage() {
     const t = setTimeout(async () => {
       try {
         setSaveText('Đang lưu…');
-        await attemptApi.saveProgress(attemptId, { answers: state.answers, markedQuestions: state.markedQuestions });
+        await attemptApi.saveProgress(attemptId, {
+          answers: state.answers, markedQuestions: state.markedQuestions, currentIndex: state.currentIndex,
+        });
         setSaveText('Đã lưu');
       } catch { setSaveText('Chưa lưu được (đã lưu tạm trên máy)'); }
     }, 2000);
     return () => clearTimeout(t);
-  }, [attemptId, state.ready, state.answers, state.markedQuestions]);
+  }, [attemptId, state.ready, state.answers, state.markedQuestions, state.currentIndex]);
 
   // ----- D13: nộp bài, retry an toàn (server idempotent) -----
   const submit = useCallback(async () => {
@@ -107,8 +85,15 @@ export default function TakeExamPage() {
     if (window.confirm(msg)) submit();
   };
 
-  if (loading) return <p className="state-msg">Đang tải bài thi…</p>;
-  if (!meta) return <p className="alert alert--error" role="alert">{error || 'Không tải được bài thi'}</p>;
+  if (phase === 'loading' || (phase === 'ready' && !state.ready)) return <p className="state-msg">Đang tải bài thi…</p>;
+  if (phase === 'error') {
+    return (
+      <section className="page page--narrow">
+        <p className="alert alert--error" role="alert">{restoreError || 'Không tải được bài thi.'}</p>
+        <Link className="btn" to="/student/exams">Về danh sách kỳ thi</Link>
+      </section>
+    );
+  }
 
   const q = questions[state.currentIndex];
   const selected = state.answers[q._id] || [];

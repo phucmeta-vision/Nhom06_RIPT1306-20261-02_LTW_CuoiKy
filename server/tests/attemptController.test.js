@@ -98,8 +98,9 @@ test('autosave loại option lạ, single chỉ giữ 1', async () => {
   Attempt.updateOne = async (f, u) => { saved = u.$set; return {}; };
   const res = mkRes();
   await c.saveProgress({ studentId: ME, params: { id: get()._id },
-    body: { answers: { [QID[0]]: ['o1', 'o2', 'zzz'], [QID[1]]: ['o3', 'bad'] }, markedQuestions: [QID[1], 'x'] } }, res);
+    body: { answers: { [QID[0]]: ['o1', 'o2', 'zzz'], [QID[1]]: ['o3', 'bad'] }, markedQuestions: [QID[1], 'x'], currentIndex: 99 } }, res);
   assert.deepEqual(saved.answers, { [QID[0]]: ['o1'], [QID[1]]: ['o3'] });
+  assert.equal(saved.currentIndex, 1); // bị kẹp vào [0, số câu - 1]
   assert.deepEqual(saved.markedQuestions, [QID[1]]);
 });
 
@@ -144,4 +145,27 @@ test('requireStudent: Lecturer bị 403, Student được qua và lấy id từ 
   const req = { user: { id: ME, role: 'Student' }, body: { studentId: OTHER } };
   requireStudent(req, mkRes(), () => { called = true; });
   assert.ok(called); assert.equal(req.studentId, ME);
+});
+
+test('restore: getAttemptState trả đáp án, đánh dấu, câu hiện tại và giờ server', async () => {
+  const get = install(mkAttempt({ answers: { [QID[0]]: ['o1'] }, markedQuestions: [QID[1]], currentIndex: 1 }));
+  const res = mkRes();
+  await c.getAttemptState({ studentId: ME, params: { id: get()._id } }, res);
+  const d = res.body.data;
+  assert.equal(res.code, 200);
+  assert.deepEqual(d.answers, { [QID[0]]: ['o1'] });
+  assert.deepEqual(d.markedQuestions, [QID[1]]);
+  assert.equal(d.currentIndex, 1);
+  assert.ok(d.serverNow && d.expiresAt);
+  assert.equal(d.status, 'in-progress');
+});
+
+test('restore: attempt hết hạn được server chốt (expired), không cho làm tiếp', async () => {
+  const get = install(mkAttempt({ expiresAt: new Date(Date.now() - 60000), answers: { [QID[0]]: ['o1'] } }));
+  const res = mkRes();
+  await c.getAttemptState({ studentId: ME, params: { id: get()._id } }, res);
+  assert.equal(res.body.data.status, 'expired');
+  const res2 = mkRes();
+  await c.getAttemptQuestions({ studentId: ME, params: { id: get()._id } }, res2);
+  assert.equal(res2.code, 409);
 });

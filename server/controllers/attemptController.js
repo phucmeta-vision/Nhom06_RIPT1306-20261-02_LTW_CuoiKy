@@ -3,7 +3,8 @@ const mongoose = require('mongoose');
 const Attempt = require('../models/Attempt');
 const Exam = require('../models/Exam');         // TV3
 const Question = require('../models/Question'); // TV2
-const { gradeAttempt, gradeQuestion } = require('../services/gradingService');
+const { gradeQuestion } = require('../services/gradingService');
+const { optId, sanitizeAnswers, loadQuestions, finalize, settleIfExpired } = require('../services/attemptService');
 const { assertExamWindow, assertAttemptsAvailable } = require('../services/examPolicyService'); // TV3
 
 const GRACE_MS = 10 * 1000; // cho phép trễ mạng khi tự nộp lúc hết giờ
@@ -23,8 +24,7 @@ function fail(res, e) {
 }
 
 // ---------- helpers ----------
-// Question (TV2): options[] = { id, content }, correctAnswers = [option.id]. KHÔNG dùng o._id.
-const optId = (o) => String(o.id ?? o._id);
+// Question (TV2): options[] = { id, content }; optId nằm trong attemptService
 const optText = (o) => o.content ?? o.text ?? '';
 
 function publicQuestion(q) {
@@ -56,60 +56,13 @@ const state = (a) => ({
   serverNow: new Date(), // client dùng để tính lệch đồng hồ
   answers: a.answers || {},
   markedQuestions: a.markedQuestions || [],
+  currentIndex: a.currentIndex || 0,
   progressUpdatedAt: a.progressUpdatedAt,
 });
 
-// Chỉ giữ câu thuộc attempt, option hợp lệ, single tối đa 1 đáp án
-function sanitizeAnswers(questions, raw) {
-  const clean = {};
-  if (!raw || typeof raw !== 'object') return clean;
-  for (const q of questions) {
-    const sel = raw[String(q._id)];
-    if (!Array.isArray(sel)) continue;
-    const valid = new Set((q.options || []).map(optId));
-    let picked = [...new Set(sel.map(String))].filter((x) => valid.has(x));
-    if (q.type === 'single') picked = picked.slice(0, 1);
-    if (picked.length) clean[String(q._id)] = picked;
-  }
-  return clean;
-}
 
-async function loadQuestions(ids) {
-  const rows = await Question.find({ _id: { $in: ids } }).lean();
-  const map = new Map(rows.map((r) => [String(r._id), r]));
-  return ids.map((id) => map.get(String(id))).filter(Boolean); // giữ thứ tự đề
-}
 
-// Chốt attempt – chỉ thành công 1 lần nhờ điều kiện status
-async function finalize(attempt, { answers, markedQuestions, status }) {
-  const questions = await loadQuestions(attempt.questionIds);
-  const clean = sanitizeAnswers(questions, answers);
-  const g = gradeAttempt(questions, clean);
-  const updated = await Attempt.findOneAndUpdate(
-    { _id: attempt._id, status: 'in-progress' },
-    {
-      $set: {
-        answers: clean,
-        markedQuestions: markedQuestions || attempt.markedQuestions || [],
-        score: g.score,
-        correctCount: g.correctCount,
-        totalQuestions: g.total,
-        submittedAt: new Date(),
-        status,
-      },
-    },
-    { returnDocument: 'after' }
-  ).lean();
-  return updated || (await Attempt.findById(attempt._id).lean()); // đã có request khác chốt trước
-}
 
-// Quá hạn mà chưa nộp -> chấm theo bản autosave cuối
-async function settleIfExpired(a) {
-  if (a.status === 'in-progress' && Date.now() > new Date(a.expiresAt).getTime()) {
-    return finalize(a, { answers: a.answers, status: 'expired' });
-  }
-  return a;
-}
 
 async function ownAttempt(req) {
   if (!isId(req.params.id)) throw httpError(404, 'Không tìm thấy bài thi.');
@@ -218,10 +171,11 @@ exports.saveProgress = async (req, res) => {
     const ids = new Set(a.questionIds.map(String));
     const marked = (Array.isArray(body.markedQuestions) ? body.markedQuestions : [])
       .map(String).filter((x) => ids.has(x));
+    const idx = Math.min(Math.max(parseInt(body.currentIndex, 10) || 0, 0), Math.max(a.questionIds.length - 1, 0));
     const now = new Date();
     await Attempt.updateOne(
       { _id: a._id, status: 'in-progress' },
-      { $set: { answers, markedQuestions: marked, progressUpdatedAt: now } }
+      { $set: { answers, markedQuestions: marked, currentIndex: idx, progressUpdatedAt: now } }
     );
     ok(res, { progressUpdatedAt: now });
   } catch (e) { fail(res, e); }

@@ -13,6 +13,7 @@ const attemptSchema = new Schema(
     // { [questionId]: [optionId, ...] } – optionId là Question.options[].id
     answers: { type: Schema.Types.Mixed, default: {} },
     markedQuestions: [{ type: String }],
+    currentIndex: { type: Number, default: 0 }, // câu đang làm, để khôi phục sau reload
     progressUpdatedAt: { type: Date, default: null },
     score: { type: Number, default: null }, // thang 10, chỉ server tính
     correctCount: { type: Number, default: null },
@@ -22,6 +23,9 @@ const attemptSchema = new Schema(
   },
   { timestamps: true, minimize: false }
 );
+
+// Sheet gọi là userId, hợp đồng TV3 dùng studentId -> lưu studentId, cho phép đọc attempt.userId
+attemptSchema.virtual('userId').get(function userId() { return this.studentId; });
 
 attemptSchema.index({ studentId: 1, examId: 1, startedAt: -1 });
 // Mỗi thí sinh chỉ có 1 attempt in-progress / đề -> chống double-click
