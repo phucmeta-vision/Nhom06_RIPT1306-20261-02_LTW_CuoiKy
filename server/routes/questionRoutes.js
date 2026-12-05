@@ -1,8 +1,12 @@
-const express = require("express");
+const express = require('express');
 const router = express.Router();
+const authenticate = require('../middleware/auth');
+const authorize = require('../middleware/authorize');
+const { ROLES } = require('../constants/roles');
 
 const {
   getQuestions,
+  getQuestionById,
   createQuestion,
   updateQuestion,
   deleteQuestion,
@@ -11,28 +15,20 @@ const {
   filterByDifficulty,
   filterByType,
   paginateQuestions,
-} = require("../controllers/questionController");
-// Tìm kiếm câu hỏi
-router.get("/search", searchQuestions);
+} = require('../controllers/questionController');
 
-// Lọc câu hỏi
-router.get("/filter/subject", filterBySubject);
-router.get("/filter/difficulty", filterByDifficulty);
-router.get("/filter/type", filterByType);
+router.use(authenticate, authorize(ROLES.LECTURER, ROLES.ADMIN));
 
-// Phân trang câu hỏi
-router.get("/pagination", paginateQuestions);
+router.get('/search', searchQuestions);
+router.get('/filter/subject', filterBySubject);
+router.get('/filter/difficulty', filterByDifficulty);
+router.get('/filter/type', filterByType);
+router.get('/pagination', paginateQuestions);
 
-// Lấy danh sách câu hỏi
-router.get("/", getQuestions);
-
-// Thêm câu hỏi
-router.post("/", createQuestion);
-
-// Cập nhật câu hỏi
-router.put("/:id", updateQuestion);
-
-// Xóa câu hỏi
-router.delete("/:id", deleteQuestion);
+router.get('/', getQuestions);
+router.get('/:id', getQuestionById);
+router.post('/', createQuestion);
+router.put('/:id', updateQuestion);
+router.delete('/:id', deleteQuestion);
 
 module.exports = router;
