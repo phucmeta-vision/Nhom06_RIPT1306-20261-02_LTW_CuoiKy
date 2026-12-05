@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Exam = require("../models/Exam");
 const Question = require("../models/Question");
+const Attempt = require("../models/Attempt");
 const { selectManualQuestions } = require("../services/manualQuestionSelection");
 const { selectRandomQuestions } = require("../services/randomQuestionService");
 const { validateExamFields } = require("../services/examValidation");
@@ -204,7 +205,9 @@ async function getExamById(req, res) {
     if (!canManageExam(exam, req)) {
       return res.status(404).json({ success: false, message: "Không tìm thấy đề thi." });
     }
-    return res.status(200).json({ success: true, data: await addSafeQuestions(exam) });
+    const data = await addSafeQuestions(exam);
+    data.hasAttempts = Boolean(await Attempt.exists({ examId: exam._id }));
+    return res.status(200).json({ success: true, data });
   } catch (error) {
     return sendError(res, error, "Không thể lấy thông tin đề thi.");
   }
@@ -237,6 +240,13 @@ async function updateExam(req, res) {
       (req.body.subjectId !== undefined && String(req.body.subjectId) !== String(exam.subjectId)) ||
       (nextMode === "manual" && req.body.questionIds !== undefined) ||
       (nextMode === "random" && randomConfigChanged);
+
+    if (selectionChanged && (await Attempt.exists({ examId: exam._id }))) {
+      return res.status(409).json({
+        success: false,
+        message: "Đề đã có thí sinh làm bài, không thể đổi môn học hoặc bộ câu hỏi.",
+      });
+    }
 
     let questionIds = exam.questionIds.map((id) => String(id));
     let randomConfig = exam.randomConfig ? currentRandomConfig : undefined;
@@ -284,6 +294,12 @@ async function deleteExam(req, res) {
     if (!canManageExam(exam, req)) {
       return res.status(404).json({ success: false, message: "Không tìm thấy đề thi." });
     }
+    if (await Attempt.exists({ examId: exam._id })) {
+      return res.status(409).json({
+        success: false,
+        message: "Đề đã có thí sinh làm bài, không thể xóa. Hãy chuyển trạng thái sang đã đóng.",
+      });
+    }
     await exam.deleteOne();
     return res.status(200).json({ success: true, message: "Xóa đề thi thành công." });
   } catch (error) {
@@ -291,7 +307,7 @@ async function deleteExam(req, res) {
   }
 }
 
-// GET /api/exams/code/:code - endpoint tra mã an toàn cho thí sinh.
+// GET /api/exams/code/:code - tra mã đề (yêu cầu đăng nhập), chỉ trả thông tin đề, không trả câu hỏi.
 async function getExamByCode(req, res) {
   try {
     const code = String(req.params.code || "").trim().toUpperCase();
@@ -300,7 +316,20 @@ async function getExamByCode(req, res) {
     if (!exam) return res.status(404).json({ success: false, message: "Mã đề không tồn tại." });
 
     const now = new Date();
-    const canStart = exam.status === "published" && now >= new Date(exam.openAt) && now < new Date(exam.closeAt);
+    const inWindow = exam.status === "published" && now >= new Date(exam.openAt) && now < new Date(exam.closeAt);
+
+    // Số lượt đã dùng của chính người đang đăng nhập (lấy từ token)
+    const actorId = getActorId(req);
+    const myAttempts = actorId && validObjectId(actorId)
+      ? await Attempt.find({ examId: exam._id, studentId: actorId }).select("status expiresAt").lean()
+      : [];
+    const attemptsUsed = myAttempts.length;
+    const attemptsRemaining = Math.max((exam.maxAttempts || 1) - attemptsUsed, 0);
+    const live = myAttempts.find((a) => a.status === "in-progress" && new Date(a.expiresAt) > now);
+    const inProgressAttemptId = live ? live._id : null;
+    // Còn lượt, hoặc đang có bài dở thì vẫn được vào tiếp tục
+    const canStart = inWindow && (attemptsRemaining > 0 || Boolean(inProgressAttemptId));
+
     const response = {
       _id: exam._id,
       title: exam.title,
@@ -310,20 +339,16 @@ async function getExamByCode(req, res) {
       openAt: exam.openAt,
       closeAt: exam.closeAt,
       maxAttempts: exam.maxAttempts,
+      attemptsUsed,
+      attemptsRemaining,
+      inProgressAttemptId,
       status: getDisplayStatus(exam, now),
       canStart,
       questionCount: (exam.questionIds || []).length,
     };
 
-    // Chỉ cung cấp nội dung câu hỏi khi đang trong khung giờ thi; không bao giờ chọn correctAnswers.
-    if (canStart) {
-      const ids = (exam.questionIds || []).map(String);
-      const questions = await Question.find({ _id: { $in: ids } })
-        .select("content options type difficulty")
-        .lean();
-      const byId = new Map(questions.map((question) => [String(question._id), question]));
-      response.questions = ids.map((id) => byId.get(id)).filter(Boolean);
-    }
+    // Không trả nội dung câu hỏi ở đây: thí sinh chỉ lấy câu hỏi qua
+    // GET /api/attempts/:id/questions sau khi đã bắt đầu bài thi (có đồng hồ server).
 
     return res.status(200).json({ success: true, data: response });
   } catch (error) {
