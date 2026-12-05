@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import api, { getApiErrorMessage } from "../../services/api";
+import subjectApi from "../../services/subjectApi";
 import "./ExamPages.css";
 
 const OBJECT_ID_PATTERN = /^[a-f\d]{24}$/i;
@@ -35,12 +36,33 @@ export default function ExamForm() {
   const navigate = useNavigate();
   const editing = Boolean(id);
   const [form, setForm] = useState(defaultForm);
+  const [subjects, setSubjects] = useState([]);
   const [questions, setQuestions] = useState([]);
   const [questionKeyword, setQuestionKeyword] = useState("");
   const [loading, setLoading] = useState(editing);
   const [questionsLoading, setQuestionsLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    subjectApi
+      .getSubjects({ status: "active", limit: 100 })
+      .then((res) => {
+        if (!active) return;
+        const list = res.data?.items || [];
+        setSubjects(list);
+        if (!editing && list.length > 0) {
+          setForm((current) =>
+            current.subjectId ? current : { ...current, subjectId: list[0]._id }
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [editing]);
 
   useEffect(() => {
     if (!editing) return;
@@ -178,7 +200,7 @@ export default function ExamForm() {
         <Link className="button button-secondary" to="/lecturer/exams">Quay lại</Link>
       </header>
 
-      {error && <div className="alert alert-error">{error}</div>}
+      {error && <div className="alert alert--error">{error}</div>}
 
       <form className="panel exam-form" onSubmit={handleSubmit}>
         <section className="form-section">
@@ -189,9 +211,22 @@ export default function ExamForm() {
               <input required maxLength="200" value={form.title} onChange={(event) => updateField("title", event.target.value)} placeholder="Ví dụ: Kiểm tra giữa kỳ môn Cơ sở dữ liệu" />
             </label>
             <label className="form-field form-field-full">
-              <span>Subject ID *</span>
-              <input required value={form.subjectId} onChange={(event) => updateField("subjectId", event.target.value)} placeholder="Nhập ObjectId môn học do TV2/TV1 cung cấp" />
-              <small>Project hiện chưa có API danh sách môn học; nhập ObjectId môn học đang dùng trong Question.subjectId.</small>
+              <span>Môn học *</span>
+              <select
+                required
+                value={form.subjectId}
+                onChange={(event) => {
+                  updateField("subjectId", event.target.value);
+                  updateField("questionIds", []);
+                }}
+              >
+                <option value="">-- Chọn môn học --</option>
+                {subjects.map((s) => (
+                  <option key={s._id} value={s._id}>
+                    {s.code ? `${s.code} - ${s.name}` : s.name}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="form-field">
               <span>Thời lượng (phút) *</span>

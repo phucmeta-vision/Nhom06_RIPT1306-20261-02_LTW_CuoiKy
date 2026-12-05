@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import api, { getApiErrorMessage } from "../../services/api";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchExams, deleteExam, clearExamMessages } from "../../features/examSlice";
 import "./ExamPages.css";
 
 const STATUS_LABELS = {
@@ -16,44 +17,24 @@ function formatDate(value) {
 }
 
 export default function ExamManagementPage() {
-  const [exams, setExams] = useState([]);
+  const dispatch = useDispatch();
+  const { items: exams, pagination, loading, error, notice } = useSelector((state) => state.exams);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
-  const [pagination, setPagination] = useState({ total: 0, totalPages: 1, limit: 10 });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
-  const loadExams = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const response = await api.get("/exams", {
-        params: { q: search.trim() || undefined, status: status || undefined, page, limit: 10 },
-      });
-      setExams(response.data.data || []);
-      setPagination(response.data.pagination || { total: 0, totalPages: 1, limit: 10 });
-    } catch (requestError) {
-      setError(getApiErrorMessage(requestError));
-      setExams([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [page, search, status]);
+  const loadExams = useCallback(() => {
+    dispatch(clearExamMessages());
+    return dispatch(fetchExams({ q: search.trim() || undefined, status: status || undefined, page, limit: 10 }));
+  }, [dispatch, page, search, status]);
 
   useEffect(() => { loadExams(); }, [loadExams]);
 
   async function handleDelete(exam) {
     const confirmed = window.confirm(`Bạn chắc chắn muốn xóa đề “${exam.title}” (${exam.code})?`);
     if (!confirmed) return;
-    try {
-      await api.delete(`/exams/${exam._id}`);
-      setNotice("Đã xóa đề thi.");
-      loadExams();
-    } catch (requestError) {
-      setError(getApiErrorMessage(requestError));
-    }
+    dispatch(clearExamMessages());
+    dispatch(deleteExam(exam._id));
   }
 
   function handleSearch(event) {
@@ -74,7 +55,7 @@ export default function ExamManagementPage() {
       </header>
 
       {notice && <div className="alert alert-success">{notice}</div>}
-      {error && <div className="alert alert-error">{error}</div>}
+      {error && <div className="alert alert--error">{error}</div>}
 
       <section className="panel">
         <form className="filter-row" onSubmit={handleSearch}>

@@ -23,7 +23,7 @@ export default function ExamPreviewPage() {
   }, [id]);
 
   if (loading) return <main className="exam-shell"><div className="panel empty-cell">Đang tải bản xem trước…</div></main>;
-  if (error) return <main className="exam-shell"><div className="alert alert-error">{error}</div><Link to="/lecturer/exams">Quay lại danh sách</Link></main>;
+  if (error) return <main className="exam-shell"><div className="alert alert--error">{error}</div><Link to="/lecturer/exams">Quay lại danh sách</Link></main>;
   if (!exam) return null;
 
   const questions = exam.questions || [];

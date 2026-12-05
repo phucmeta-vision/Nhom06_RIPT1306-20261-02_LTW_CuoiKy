@@ -27,7 +27,7 @@ export default function ExamScoresPage() {
     const [examResult, scoreResult, analyticsResult] = await Promise.allSettled([
       api.get(`/exams/${id}`),
       api.get(`/exams/${id}/scores`, { params: { page, limit: 20, sortBy, order } }),
-      api.get(`/analytics/exams/${id}`),
+      api.get(`/exams/${id}/analytics`),
     ]);
 
     if (examResult.status === "fulfilled") setExam(examResult.value.data.data);
@@ -86,7 +86,7 @@ export default function ExamScoresPage() {
         <div className="section-heading">
           <div><h2>Phổ điểm</h2><p className="page-subtitle">Phân nhóm điểm do MongoDB Aggregation Pipeline tính toán.</p></div>
         </div>
-        {analytics?.distribution?.length ? (
+        {analytics?.distribution?.length && analytics.totalAttempts > 0 ? (
           <div className="distribution-list">
             {analytics.distribution.map((bucket) => {
               const maxCount = Math.max(...analytics.distribution.map((item) => item.count), 1);
@@ -115,11 +115,11 @@ export default function ExamScoresPage() {
         </div>
         <div className="table-scroll">
           <table className="exam-table">
-            <thead><tr><th>Thí sinh ID</th><th>Điểm</th><th>Bắt đầu</th><th>Nộp bài</th><th>Trạng thái</th></tr></thead>
+            <thead><tr><th>Thí sinh</th><th>Điểm</th><th>Bắt đầu</th><th>Nộp bài</th><th>Trạng thái</th></tr></thead>
             <tbody>
               {loading ? <tr><td colSpan="5" className="empty-cell">Đang tải kết quả…</td></tr> : scores.length === 0 ? <tr><td colSpan="5" className="empty-cell">Chưa có bài làm hoặc chưa kết nối được Attempt model từ TV4.</td></tr> : scores.map((attempt) => (
                 <tr key={attempt.id}>
-                  <td><code>{String(attempt.studentId?._id || attempt.studentId || "—")}</code></td>
+                  <td>{attempt.student ? <><strong>{attempt.student.name}</strong><br /><small>{attempt.student.email}</small></> : <code>{String(attempt.studentId || "—")}</code>}</td>
                   <td><strong>{attempt.score === null ? "—" : Number(attempt.score).toFixed(2)}</strong></td>
                   <td>{formatDate(attempt.startedAt)}</td>
                   <td>{formatDate(attempt.submittedAt)}</td>
