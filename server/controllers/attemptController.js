@@ -190,14 +190,24 @@ exports.submitAttempt = async (req, res) => {
 
     const body = req.body || {};
     const late = Date.now() > new Date(a.expiresAt).getTime() + GRACE_MS;
-    // Nộp trễ quá GRACE: bỏ payload client, chấm theo bản autosave cuối, status = expired.
+    if (late) {
+      // Nộp sau khi hết giờ bị TỪ CHỐI (403). Bài vẫn được chốt theo bản autosave cuối
+      // (status = expired) để không bị treo; payload client bị bỏ qua hoàn toàn.
+      const done = await finalize(a, { answers: a.answers, markedQuestions: a.markedQuestions, status: 'expired' });
+      return res.status(403).json({
+        success: false,
+        code: 'SUBMIT_LATE',
+        message: 'Đã hết giờ làm bài, bài nộp bị từ chối. Hệ thống chốt bài theo bản lưu gần nhất.',
+        data: summary(done),
+      });
+    }
     // `score` trong body (nếu có) không bao giờ được đọc.
     const done = await finalize(a, {
-      answers: late ? a.answers : body.answers ?? a.answers,
-      markedQuestions: late ? a.markedQuestions : body.markedQuestions,
-      status: late ? 'expired' : 'submitted',
+      answers: body.answers ?? a.answers,
+      markedQuestions: body.markedQuestions,
+      status: 'submitted',
     });
-    ok(res, { ...summary(done), late });
+    ok(res, { ...summary(done), late: false });
   } catch (e) { fail(res, e); }
 };
 
