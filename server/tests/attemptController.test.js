@@ -58,12 +58,13 @@ test('submit lần 2 (retry mạng): không chấm lại, trả kết quả cũ'
   assert.equal(res.body.data.score, 7);
 });
 
-test('nộp trễ quá hạn: dùng bản autosave, status expired', async () => {
+test('nộp trễ quá hạn: bị từ chối 403, bài chốt theo autosave (expired)', async () => {
   const get = install(mkAttempt({ expiresAt: new Date(Date.now() - 60000), answers: { [QID[0]]: ['o1'] } }));
   const res = mkRes();
   await c.submitAttempt({ studentId: ME, params: { id: get()._id },
     body: { answers: { [QID[0]]: ['o2'], [QID[1]]: ['o1', 'o2'] } } }, res); // payload client bị bỏ qua
-  assert.equal(res.body.data.late, true);
+  assert.equal(res.code, 403);
+  assert.equal(res.body.code, 'SUBMIT_LATE');
   assert.equal(get().status, 'expired');
   assert.equal(res.body.data.score, 5);
 });
