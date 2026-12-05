@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { attemptApi } from '../services/attemptApi';
-import { mergeAttemptSources, FINISHED_NOTICE } from '../state/restoreAttempt';
+import { mergeAttemptSources, FINISHED_NOTICE } from '../features/restoreAttempt';
 
 /**
  * @returns {{ phase: 'loading'|'ready'|'error', restored: null|{questions, meta, init, source}, error: string }}

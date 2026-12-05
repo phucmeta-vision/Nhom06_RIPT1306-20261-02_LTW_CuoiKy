@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { attemptApi } from '../../services/attemptApi';
-import { attemptReducer, initialAttemptState } from '../../state/attemptReducer';
+import { attemptReducer, initialAttemptState } from '../../features/attemptReducer';
 import useAttemptDraft from '../../hooks/useAttemptDraft';
 import useServerCountdown from '../../hooks/useServerCountdown';
 import useAttemptRestore from '../../hooks/useAttemptRestore';
@@ -64,6 +64,11 @@ export default function TakeExamPage() {
         navigate(resultPath, { replace: true });
         return;
       } catch (e) {
+        if (e.status === 403) { // nộp muộn bị từ chối: server đã chốt bài theo bản lưu cuối
+          clearDraft();
+          navigate(resultPath, { replace: true });
+          return;
+        }
         const retryable = !e.status || e.status >= 500 || e.status === 408 || e.status === 429;
         if (!retryable) { if (e.status === 404) break; setError(e.message); break; }
         await sleep(1000 * 2 ** i);
