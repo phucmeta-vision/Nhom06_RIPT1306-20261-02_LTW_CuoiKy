@@ -47,9 +47,11 @@ async function getExamAnalytics(req, res) {
           ],
           distribution: [
             {
-              $bucketAuto: {
+              // Thang 10, mỗi khoảng 1 điểm; mốc cuối 10.0001 để điểm 10 nằm trong nhóm 9–10.
+              $bucket: {
                 groupBy: "$score",
-                buckets: 10,
+                boundaries: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10.0001],
+                default: "other",
                 output: { count: { $sum: 1 } },
               },
             },
@@ -65,7 +67,13 @@ async function getExamAnalytics(req, res) {
       lowestScore: 0,
       totalAttempts: 0,
     };
-    const formatScore = (value) => Number.isInteger(value) ? String(value) : Number(value).toFixed(2);
+    const countByLower = new Map(
+      aggregate.distribution.filter((b) => typeof b._id === "number").map((b) => [b._id, b.count])
+    );
+    const distribution = Array.from({ length: 10 }, (_, i) => ({
+      range: `${i}–${i + 1}`,
+      count: countByLower.get(i) || 0,
+    }));
 
     return res.status(200).json({
       success: true,
@@ -75,12 +83,7 @@ async function getExamAnalytics(req, res) {
         highestScore: Number(summary.highestScore || 0),
         lowestScore: Number(summary.lowestScore || 0),
         totalAttempts: summary.totalAttempts,
-        distribution: aggregate.distribution.map((bucket) => ({
-          range: bucket._id.min === bucket._id.max
-            ? formatScore(bucket._id.min)
-            : `${formatScore(bucket._id.min)}–${formatScore(bucket._id.max)}`,
-          count: bucket.count,
-        })),
+        distribution,
       },
     });
   } catch (error) {

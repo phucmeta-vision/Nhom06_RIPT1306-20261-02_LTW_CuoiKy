@@ -36,10 +36,15 @@ async function getExamScores(req, res) {
     const sortField = sortFields[req.query.sortBy] || "submittedAt";
     const sortDirection = req.query.order === "asc" ? 1 : -1;
     const filter = { examId: new mongoose.Types.ObjectId(String(exam._id)) };
+    // Mặc định chỉ liệt kê bài đã nộp/hết giờ; ?status=in-progress|submitted|expired|all để lọc khác.
+    const statusParam = req.query.status || "finished";
+    if (["in-progress", "submitted", "expired"].includes(statusParam)) filter.status = statusParam;
+    else if (statusParam === "finished") filter.status = { $in: ["submitted", "expired"] };
 
     const [attempts, total] = await Promise.all([
       Attempt.find(filter)
         .select("studentId score startedAt submittedAt status createdAt")
+        .populate("studentId", "name email")
         .sort({ [sortField]: sortDirection, _id: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
@@ -51,7 +56,10 @@ async function getExamScores(req, res) {
       success: true,
       data: attempts.map((attempt) => ({
         id: attempt._id,
-        studentId: attempt.studentId,
+        studentId: attempt.studentId?._id || attempt.studentId,
+        student: attempt.studentId?._id
+          ? { name: attempt.studentId.name, email: attempt.studentId.email }
+          : null,
         score: typeof attempt.score === "number" ? attempt.score : null,
         startedAt: attempt.startedAt || null,
         submittedAt: attempt.submittedAt || null,
