@@ -9,7 +9,7 @@ Checklist theo 12 dòng kiểm thử trong bảng phân công. Các dòng ghi TV
 | 10 | Tạo đề thủ công | Gửi `POST /api/exams` với các `questionIds` cùng `subjectId`; thử thêm ID trùng, ID không tồn tại và câu hỏi khác môn | Đề lưu đúng thứ tự câu được chọn; ID trùng bị từ chối; ID sai/khác môn trả 400/422 và không lưu đề |
 | 11 | Tạo đề ngẫu nhiên | Gửi `selectionMode: random`, đặt số lượng `easy`, `medium`, `hard`; sau đó yêu cầu nhiều hơn số câu hiện có | `questionIds` có đúng số lượng mỗi mức; nếu thiếu, API trả `details.insufficient` gồm `difficulty`, `requested`, `available` |
 | 12 | Mã đề duy nhất | Tạo liên tiếp nhiều đề; gọi `GET /api/exams/code/:code` với mã đúng và mã sai | Mọi mã lưu không trùng nhờ unique index; mã sai trả 404; mã đúng không trả `correctAnswers` |
-| 21 | Thống kê Aggregation | Tạo attempts mẫu theo cùng `examId`, có `score` dạng Number; gọi `GET /api/analytics/exams/:examId` | `averageScore`, min/max, tổng lượt và phổ điểm khớp mẫu; controller gọi `Attempt.aggregate()` |
+| 21 | Thống kê Aggregation | Tạo attempts mẫu theo cùng `examId`, có `score` dạng Number; gọi `GET /api/exams/:examId/analytics` | `averageScore`, min/max, tổng lượt và phổ điểm khớp mẫu; controller gọi `Attempt.aggregate()` |
 
 ## B. Kiểm thử tích hợp TV4
 

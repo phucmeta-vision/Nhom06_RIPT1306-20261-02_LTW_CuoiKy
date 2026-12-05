@@ -8,8 +8,8 @@ test("lấy user ID theo các dạng payload TV1 thường dùng", () => {
   assert.equal(getUserId({ sub: "u3" }), "u3");
 });
 
-test("nhận diện Admin không phân biệt dấu tiếng Việt", () => {
+test("chỉ nhận diện Admin theo đúng giá trị role", () => {
   assert.equal(isAdmin({ role: "Admin" }), true);
-  assert.equal(isAdmin({ role: "quản trị" }), true);
+  assert.equal(isAdmin({ role: "quản trị" }), false);
   assert.equal(isAdmin({ role: "lecturer" }), false);
 });
