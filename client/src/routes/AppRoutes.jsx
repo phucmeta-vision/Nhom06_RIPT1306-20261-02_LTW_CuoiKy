@@ -9,10 +9,20 @@ import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
 import AdminUsersPage from '../pages/admin/AdminUsersPage';
 import SubjectsPage from '../pages/admin/SubjectsPage';
 import SubjectFormPage from '../pages/admin/SubjectFormPage';
+import QuestionListPage from '../pages/lecturer/QuestionListPage';
+import QuestionFormPage from '../pages/lecturer/QuestionFormPage';
+import ExamManagementPage from '../pages/lecturer/ExamManagementPage';
+import ExamForm from '../pages/lecturer/ExamForm';
+import ExamPreviewPage from '../pages/lecturer/ExamPreviewPage';
+import ExamScoresPage from '../pages/lecturer/ExamScoresPage';
+import AvailableExamsPage from '../pages/student/AvailableExamsPage';
+import EnterExamCode from '../pages/student/EnterExamCode';
+import TakeExamPage from '../pages/student/TakeExamPage';
+import ResultPage from '../pages/student/ResultPage';
+import AttemptHistoryPage from '../pages/student/AttemptHistoryPage';
 import HomeRedirect from '../pages/common/HomeRedirect';
 import UnauthorizedPage from '../pages/common/UnauthorizedPage';
 import NotFoundPage from '../pages/common/NotFoundPage';
-import RoleModulePlaceholderPage from '../pages/common/RoleModulePlaceholderPage';
 
 const AppRoutes = () => {
   return (
@@ -37,64 +47,26 @@ const AppRoutes = () => {
 
       <Route element={<ProtectedRoute allowedRoles={['Lecturer', 'Admin']} />}>
         <Route path="/lecturer" element={<MainLayout />}>
-          <Route
-            path="questions"
-            element={
-              <RoleModulePlaceholderPage
-                title="Ngân hàng câu hỏi"
-                owner="TV2"
-                description="Quản lý câu hỏi một đáp án / nhiều đáp án đúng theo môn học và độ khó."
-                showSubjects
-              />
-            }
-          />
-          <Route
-            path="exams"
-            element={
-              <RoleModulePlaceholderPage
-                title="Quản lý đề thi"
-                owner="TV3"
-                description="Tạo đề thi thủ công hoặc bốc ngẫu nhiên N câu theo độ khó và sinh mã đề."
-                showSubjects
-              />
-            }
-          />
-          <Route
-            path="scores"
-            element={
-              <RoleModulePlaceholderPage
-                title="Bảng điểm & Thống kê"
-                owner="TV3"
-                description="Xem bảng điểm phân trang/sắp xếp server-side, điểm trung bình và phổ điểm."
-              />
-            }
-          />
+          <Route index element={<QuestionListPage />} />
+          <Route path="questions" element={<QuestionListPage />} />
+          <Route path="questions/new" element={<QuestionFormPage />} />
+          <Route path="questions/:id/edit" element={<QuestionFormPage />} />
+          <Route path="exams" element={<ExamManagementPage />} />
+          <Route path="exams/new" element={<ExamForm />} />
+          <Route path="exams/:id/edit" element={<ExamForm />} />
+          <Route path="exams/:id/preview" element={<ExamPreviewPage />} />
+          <Route path="exams/:id/scores" element={<ExamScoresPage />} />
         </Route>
       </Route>
 
-      <Route element={<ProtectedRoute allowedRoles={['Student', 'Admin']} />}>
+      <Route element={<ProtectedRoute allowedRoles={['Student']} />}>
         <Route path="/student" element={<MainLayout />}>
-          <Route
-            path="exams"
-            element={
-              <RoleModulePlaceholderPage
-                title="Kỳ thi đang mở"
-                owner="TV4"
-                description="Xem danh sách kỳ thi đang mở, nhập mã đề và bắt đầu làm bài thi."
-                showSubjects
-              />
-            }
-          />
-          <Route
-            path="history"
-            element={
-              <RoleModulePlaceholderPage
-                title="Lịch sử làm bài"
-                owner="TV4"
-                description="Xem điểm số, đáp án sau khi nộp bài và lịch sử các lần dự thi."
-              />
-            }
-          />
+          <Route index element={<AvailableExamsPage />} />
+          <Route path="exams" element={<AvailableExamsPage />} />
+          <Route path="exams/code" element={<EnterExamCode />} />
+          <Route path="attempts/:attemptId" element={<TakeExamPage />} />
+          <Route path="attempts/:attemptId/result" element={<ResultPage />} />
+          <Route path="history" element={<AttemptHistoryPage />} />
         </Route>
       </Route>
 
