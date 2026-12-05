@@ -95,7 +95,7 @@ const LoginPage = () => {
           inputRef={emailInputRef}
           value={formData.email}
           onChange={handleChange}
-          placeholder="nhapemail@quiz.edu.vn"
+          placeholder="Nhập email"
           error={fieldErrors.email}
           required
           autoComplete="email"
