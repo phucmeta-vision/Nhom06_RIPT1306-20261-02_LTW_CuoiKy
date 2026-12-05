@@ -78,12 +78,6 @@ const LoginPage = () => {
     }
   };
 
-  const fillDemoAccount = (email) => {
-    setFormData({ email, password: 'Password123!' });
-    setFieldErrors({});
-    setApiError('');
-  };
-
   return (
     <section className="auth-card">
       <div className="auth-card-header">
@@ -128,33 +122,6 @@ const LoginPage = () => {
           Đăng nhập
         </Button>
       </form>
-
-      <div className="demo-box">
-        <p className="demo-box-title">Tài khoản demo nhanh (sau khi seed):</p>
-        <div className="demo-box-actions">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => fillDemoAccount('admin@quiz.edu.vn')}
-          >
-            Admin
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => fillDemoAccount('lecturer@quiz.edu.vn')}
-          >
-            Giảng viên
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => fillDemoAccount('student@quiz.edu.vn')}
-          >
-            Thí sinh
-          </Button>
-        </div>
-      </div>
 
       <p className="auth-switch">
         Chưa có tài khoản thí sinh? <Link to="/register">Đăng ký ngay</Link>

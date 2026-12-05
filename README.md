@@ -1,12 +1,3 @@
-# Hệ thống Thi Trắc Nghiệm Trực Tuyến (PTIT EDU – Nhóm 4)
-
-Ứng dụng web full-stack quản lý ngân hàng câu hỏi, tạo đề thi, tổ chức thi trắc nghiệm trực tuyến có đồng hồ đếm ngược theo thời gian server, chấm điểm tại server và thống kê phổ điểm.
-
-- **Frontend:** Create React App (CRA), React Router, Redux Toolkit, Context API, Axios
-- **Backend:** Node.js, Express, MongoDB (Mongoose), JWT, bcryptjs
-
----
-
 ## 1. Cấu trúc thư mục
 
 ```text
@@ -26,20 +17,20 @@
 │   │   └── index.js
 │   ├── .env.example
 │   └── package.json
-├── server/                     # Backend Express + MongoDB
-│   ├── config/db.js            # Kết nối MongoDB
-│   ├── constants/roles.js      # ROLES, USER_STATUS, SUBJECT_STATUS
-│   ├── models/                 # User, Subject, Question, Exam, Attempt
-│   ├── controllers/            # auth, user, subject, question, exam, attempt, analytics
-│   ├── routes/                 # /api/auth, /api/users, /api/subjects, /api/questions, /api/exams, /api/attempts
-│   ├── middleware/             # auth, authorize, examAuth, studentAuth, errorHandler
-│   ├── services/               # grading, examPolicy, manual/random selection, examCode
-│   ├── utils/                  # AppError, asyncHandler, validators, examStatus
-│   ├── seed/seed.js            # Script tạo dữ liệu mẫu
-│   ├── tests/                  # Integration & unit tests (node:test + supertest)
-│   ├── app.js
-│   ├── server.js
-│   └── .env.example
+└── server/                     # Backend Express + MongoDB
+    ├── config/db.js            # Kết nối MongoDB
+    ├── constants/roles.js      # ROLES, USER_STATUS, SUBJECT_STATUS
+    ├── models/                 # User, Subject, Question, Exam, Attempt
+    ├── controllers/            # auth, user, subject, question, exam, attempt, analytics
+    ├── routes/                 # /api/auth, /api/users, /api/subjects, /api/questions, /api/exams, /api/attempts, /api/analytics
+    ├── middleware/             # auth, authorize, examAuth, studentAuth, errorHandler
+    ├── services/               # grading, examPolicy, manual/random selection, examCode
+    ├── utils/                  # AppError, asyncHandler, validators, examStatus
+    ├── seed/seed.js            # Script tạo dữ liệu mẫu
+    ├── tests/                  # Integration & unit tests (node:test + supertest)
+    ├── app.js
+    ├── server.js
+    └── .env.example
 ```
 
 ---
@@ -99,7 +90,7 @@ npm run build
 
 ---
 
-## 4. Kiểm thử Backend (TV1)
+## 4. Kiểm thử Backend
 
 ```bash
 cd server
